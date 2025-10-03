@@ -7,7 +7,7 @@ const api = axios.create({
   timeout: 5000,
   headers: {
     'Content-Type': 'application/json',
-  }
+  },
 });
 
 // TODO: Implement the todoAPI service methods
@@ -20,7 +20,10 @@ export const todoAPI = {
   getAllTodos: async (): Promise<Todo[]> => {
     // TODO: Implement this method
     // Should return array of todos from backend
-    throw new Error('Not implemented');
+    const response = await api.get('/todos');
+    return response.data;
+
+    // throw new Error('Not implemented');
   },
 
   // TODO: POST /todos - Create a new todo
@@ -29,7 +32,9 @@ export const todoAPI = {
     // TODO: Implement this method
     // Should send { text } in request body
     // Should return the created todo object
-    throw new Error('Not implemented');
+    const response = await api.post('/todos', { text });
+    return response.data;
+    // throw new Error('Not implemented');
   },
 
   // TODO: PUT /todos/:id - Toggle todo completion status
@@ -38,7 +43,9 @@ export const todoAPI = {
     // TODO: Implement this method
     // Should make PUT request to toggle completion
     // Should return the updated todo object
-    throw new Error('Not implemented');
+    const response = await api.put(`/todos/${id}`);
+    return response.data;
+    // throw new Error('Not implemented');
   },
 
   // TODO: DELETE /todos/:id - Delete a todo
@@ -47,8 +54,10 @@ export const todoAPI = {
     // TODO: Implement this method
     // Should delete todo by id
     // Should return the deleted todo object
-    throw new Error('Not implemented');
-  }
+    const response = await api.delete(`/todos/${id}`);
+    return response.data;
+    // throw new Error('Not implemented');
+  },
 };
 
 export default todoAPI;

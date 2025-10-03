@@ -1,30 +1,37 @@
-import React, { useState, createContext, ReactNode } from 'react';
+import React, {
+  useState,
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+} from 'react';
 import { Todo } from './types/todo';
+import todoApi from './services/api';
 
 // TODO: Import todoAPI from './services/api' when implementing
 
 // TODO: Define TodoContext interface
-// interface TodoContextType {
-//   todos: Todo[];
-//   addTodo: (text: string) => Promise<void>;
-//   toggleTodo: (id: string) => Promise<void>;
-//   deleteTodo: (id: string) => Promise<void>;
-//   loading: boolean;
-//   error: string | null;
-// }
+interface TodoContextType {
+  todos: Todo[];
+  addTodo: (text: string) => Promise<void>;
+  toggleTodo: (id: string) => Promise<void>;
+  deleteTodo: (id: string) => Promise<void>;
+  loading: boolean;
+  error: string | null;
+}
 
 // TODO: Create TodoContext
-const TodoContext = createContext(undefined);
+const TodoContext = createContext<TodoContextType | undefined>(undefined);
 
 // TODO: Implement useTodos custom hook
-// const useTodos = () => {
-//   // TODO: Implement hook logic to get context and validate it exists
-//   // const context = useContext(TodoContext);
-//   // if (!context) {
-//     // throw new Error('useTodos must be used within a TodoProvider');
-//   // }
-//   // return context;
-// };
+const useTodos = () => {
+  // TODO: Implement hook logic to get context and validate it exists
+  const context = useContext(TodoContext);
+  if (!context) {
+    throw new Error('useTodos must be used within a TodoProvider');
+  }
+  return context;
+};
 
 // TodoProvider component
 interface TodoProviderProps {
@@ -36,34 +43,95 @@ const TodoProvider: React.FC<TodoProviderProps> = ({ children }) => {
   // - todos state
   // - loading state
   // - error state
+  const [todos, setTodos] = useState<Todo[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // TODO: Implement useEffect to fetch todos on mount
+  useEffect(() => {
+    const fetchTodos = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const fetchedTodos = await todoApi.getAllTodos();
+        setTodos(fetchedTodos);
+      } catch (err) {
+        setError('Failed to fetch todos');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchTodos();
+  }, []);
 
   // TODO: Implement CRUD functions
   // - addTodo function
-  // - toggleTodo function
-  // - deleteTodo function
 
-  // TODO: Implement useEffect to fetch todos on mount
+  const addTodo = async (text: string) => {
+    if (!text.trim()) return;
+    setError(null);
+    try {
+      const newTodo = await todoApi.createTodo(text);
+      setTodos(prev => [...prev, newTodo]);
+    } catch (err) {
+      setError('Failed to add todo');
+    }
+  };
+  // - toggleTodo function
+
+  const toggleTodo = async (id: string) => {
+    setError(null);
+    try {
+      const updatedTodo = await todoApi.updateTodo(id);
+      setTodos(prev => prev.map(t => (t.id === id ? updatedTodo : t)));
+    } catch (err) {
+      setError('Failed to update todo');
+    }
+  };
+
+  // - deleteTodo function
+  const deleteTodo = async (id: string) => {
+    setError(null);
+    try {
+      await todoApi.deleteTodo(id);
+      setTodos(prev => prev.filter(t => t.id !== id));
+    } catch (err) {
+      setError('failed to delete todo');
+    }
+  };
 
   // TODO: Create context value object and provide it
-  return (
-    <TodoContext.Provider value={undefined}>
-      {children}
-    </TodoContext.Provider>
-  );
+
+  const value: TodoContextType = {
+    todos,
+    loading,
+    error,
+    addTodo,
+    toggleTodo,
+    deleteTodo,
+  };
+
+  return <TodoContext.Provider value={value}>{children}</TodoContext.Provider>;
 };
 
 // TodoInput component
 const TodoInput: React.FC = () => {
   const [inputValue, setInputValue] = useState('');
   // TODO: Get addTodo from useTodos hook
+  const { addTodo } = useTodos();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // TODO: Implement form submission
     // - Validate input is not empty
     // - Call addTodo with the input value
     // - Clear input after adding
     console.log('Adding todo:', inputValue);
+
+    if (!inputValue.trim()) return;
+    await addTodo(inputValue);
+    setInputValue('');
   };
 
   return (
@@ -75,7 +143,7 @@ const TodoInput: React.FC = () => {
               className="input"
               type="text"
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
+              onChange={e => setInputValue(e.target.value)}
               placeholder="Add a new todo..."
             />
           </div>
@@ -100,6 +168,7 @@ interface TodoItemProps {
 
 const TodoItem: React.FC<TodoItemProps> = ({ todo }) => {
   // TODO: Get toggleTodo and deleteTodo from useTodos hook
+  const { toggleTodo, deleteTodo } = useTodos();
 
   return (
     <div className={`box todo-item ${todo.completed ? 'completed' : ''}`}>
@@ -113,6 +182,7 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo }) => {
                 onChange={() => {
                   // TODO: Implement toggle logic
                   console.log('Toggling todo:', todo.id);
+                  toggleTodo(todo.id);
                 }}
               />
               <span className="todo-text">{todo.text}</span>
@@ -126,6 +196,7 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo }) => {
               onClick={() => {
                 // TODO: Implement delete logic
                 console.log('Deleting todo:', todo.id);
+                deleteTodo(todo.id);
               }}
             >
               <span className="icon">
@@ -142,9 +213,10 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo }) => {
 // TodoList component
 const TodoList: React.FC = () => {
   // TODO: Get todos, loading, error from useTodos hook
-  const todos: Todo[] = [];
-  const loading = false;
-  const error = null;
+  // const todos: Todo[] = [];
+  // const loading = false;
+  // const error = null;
+  const { todos, loading, error } = useTodos();
 
   if (loading) {
     return (
@@ -159,9 +231,7 @@ const TodoList: React.FC = () => {
   if (error) {
     return (
       <div className="box">
-        <div className="notification is-danger">
-          Error: {error}
-        </div>
+        <div className="notification is-danger">Error: {error}</div>
       </div>
     );
   }
@@ -172,9 +242,7 @@ const TodoList: React.FC = () => {
       {todos.length === 0 ? (
         <p className="has-text-grey">No todos yet. Add one above!</p>
       ) : (
-        todos.map(todo => (
-          <TodoItem key={todo.id} todo={todo} />
-        ))
+        todos.map(todo => <TodoItem key={todo.id} todo={todo} />)
       )}
     </div>
   );
